@@ -1,5 +1,6 @@
+
 from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jwt import InvalidTokenError
 from sqlalchemy.orm import Session
 
@@ -8,21 +9,31 @@ from app.db.session import get_db
 from app.model.user import User
 
 
-oauth2_scheme=OAuth2PasswordBearer(tokenUrl="auth/login")
+bearer_scheme = HTTPBearer()
 
 
-def get_current_user(token:str=Depends(oauth2_scheme),db:Session=Depends(get_db)):
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db)
+):
     try:
-        payload=decode_access_token(token=token)
-        username=payload.get("sub")
+        token = credentials.credentials
+        payload = decode_access_token(token=token)
+        username = payload.get("sub")
+
         if username is None:
-            raise HTTPException(status_code=401,detail="Invalid token")
+            raise HTTPException(status_code=401, detail="Invalid token")
+
     except InvalidTokenError:
-        raise HTTPException(status_code=401,detail="Invalid token")
-    db_user=db.query(User).filter(User.username==username).first()
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    db_user = db.query(User).filter(User.username == username).first()
+
     if not db_user:
-        raise HTTPException(status_code=404,detail="User not Found / Exist")
+        raise HTTPException(status_code=404, detail="User not Found / Exist")
+
     return db_user
+
 
 def require_permission(permission_name: str):
     def dependency(current_user: User = Depends(get_current_user)):
@@ -30,6 +41,7 @@ def require_permission(permission_name: str):
             raise HTTPException(status_code=403, detail="No role assigned")
 
         role = current_user.role
+
         if not role:
             raise HTTPException(status_code=403, detail="Role not found")
 
