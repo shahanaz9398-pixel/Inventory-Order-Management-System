@@ -15,6 +15,7 @@ app.add_middleware(
     allow_origins=[
         "http://127.0.0.1:5500",
         "http://localhost:5500",
+        "https://stockpilot-gules.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -39,4 +40,4 @@ app.include_router(warehouse.router)
 
 @app.get("/")
 def root():
-    return {"message": "root"}
+    return {"message": "StockPilot API is running"}
